@@ -1,0 +1,441 @@
+ <!DOCTYPE html>
+<html lang="nl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Notenleer Trainer</title>
+    <link rel="manifest" href="manifest.json">
+    <script src="https://cdn.jsdelivr.net/npm/vexflow@4.2.2/build/cjs/vexflow.js"></script>
+    
+    <style>
+        body { 
+            margin: 0; 
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
+            display: flex; 
+            flex-direction: column; 
+            height: 100vh; 
+            background-color: #f4f4f9; 
+            touch-action: manipulation; 
+        }
+        
+        #score-board {
+            display: none; 
+            background: #1e1e1e;
+            color: #fff;
+            padding: 15px 25px;
+            font-size: 20px;
+            font-weight: bold;
+            justify-content: space-between;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+        }
+
+        #staff-container { 
+            flex-grow: 1; 
+            display: flex; 
+            justify-content: center; 
+            align-items: center; 
+            background: white; 
+            display: none; 
+        }
+
+        /* --- NIEUWE PIANO LAYOUT --- */
+        #controls { 
+            display: none; 
+            justify-content: center; 
+            background: #222; 
+            padding: 30px 10px env(safe-area-inset-bottom, 30px) 10px; 
+        }
+
+        .piano-wrapper {
+            position: relative;
+            display: flex;
+            height: 140px;
+        }
+
+        .white-key {
+            width: 50px;
+            height: 140px;
+            background: white;
+            color: black;
+            border: 1px solid #ccc;
+            border-radius: 0 0 6px 6px;
+            cursor: pointer;
+            display: flex;
+            align-items: flex-end;
+            justify-content: center;
+            padding-bottom: 15px;
+            font-size: 16px;
+            font-weight: bold;
+            box-shadow: inset 0 -3px 5px rgba(0,0,0,0.1);
+            transition: background-color 0.1s, transform 0.1s;
+        }
+
+        .black-key {
+            position: absolute;
+            width: 34px;
+            height: 90px;
+            background: #111;
+            color: white;
+            border-radius: 0 0 5px 5px;
+            cursor: pointer;
+            display: flex;
+            align-items: flex-end;
+            justify-content: center;
+            padding-bottom: 10px;
+            font-size: 12px;
+            z-index: 2;
+            box-shadow: inset 0 -3px 5px rgba(255,255,255,0.2);
+            transition: background-color 0.1s, transform 0.1s;
+        }
+
+        /* Posities van de zwarte toetsen over de witte heen */
+        .key-cs { left: 33px; }
+        .key-ds { left: 83px; }
+        .key-fs { left: 183px; }
+        .key-gs { left: 233px; }
+        .key-as { left: 283px; }
+
+        /* --------------------------- */
+
+        #start-screen {
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(15, 15, 20, 0.95);
+            color: white;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+        }
+
+        .settings-group {
+            background: rgba(255,255,255,0.1);
+            padding: 20px;
+            border-radius: 12px;
+            margin-bottom: 25px;
+            text-align: center;
+            width: 80%;
+            max-width: 350px;
+        }
+
+        .settings-group select {
+            width: 100%;
+            padding: 10px;
+            font-size: 16px;
+            border-radius: 5px;
+            margin-top: 10px;
+            background: #fff;
+            border: none;
+        }
+
+        .difficulty-btn {
+            background: #3b82f6;
+            color: white;
+            margin: 8px;
+            width: 90%;
+            max-width: 350px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 15px;
+            border-radius: 8px;
+            border: none;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: bold;
+            transition: transform 0.1s, background 0.2s;
+        }
+        
+        .difficulty-btn:active { transform: scale(0.98); }
+        .difficulty-btn:hover { background: #2563eb; }
+
+        .highscore-display {
+            font-size: 13px;
+            font-weight: normal;
+            margin-top: 5px;
+            color: #d1d5db;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="start-screen">
+        <h1 style="margin-bottom: 20px;">Notenleer Trainer</h1>
+        
+        <div class="settings-group">
+            <label for="clef-select"><strong>Sleutel:</strong></label><br>
+            <select id="clef-select">
+                <option value="treble">Sol-sleutel (Rechterhand)</option>
+                <option value="bass">Fa-sleutel (Linkerhand)</option>
+            </select>
+        </div>
+
+        <button class="difficulty-btn" onclick="startGame('basis')">
+            <span>Basis (Enkele noten)</span>
+            <span class="highscore-display" id="hs-basis">Highscore: 0</span>
+        </button>
+        <button class="difficulty-btn" onclick="startGame('gevorderd')">
+            <span>Gevorderd (Chromatisch & Intervallen)</span>
+            <span class="highscore-display" id="hs-gevorderd">Highscore: 0</span>
+        </button>
+        <button class="difficulty-btn" onclick="startGame('expert')">
+            <span>Expert (Akkoorden: Raad de grondtoon)</span>
+            <span class="highscore-display" id="hs-expert">Highscore: 0</span>
+        </button>
+    </div>
+
+    <div id="score-board">
+        <span>Tijd: <span id="tijd-waarde">60</span>s</span>
+        <span>Score: <span id="score-waarde">0</span></span>
+    </div>
+
+    <div id="staff-container"></div>
+
+    <div id="controls">
+        <div class="piano-wrapper">
+            <!-- Witte toetsen (7 stuks) -->
+            <div class="white-key" onclick="checkNote('C')" data-note="C">C</div>
+            <div class="white-key" onclick="checkNote('D')" data-note="D">D</div>
+            <div class="white-key" onclick="checkNote('E')" data-note="E">E</div>
+            <div class="white-key" onclick="checkNote('F')" data-note="F">F</div>
+            <div class="white-key" onclick="checkNote('G')" data-note="G">G</div>
+            <div class="white-key" onclick="checkNote('A')" data-note="A">A</div>
+            <div class="white-key" onclick="checkNote('B')" data-note="B">B</div>
+
+            <!-- Zwarte toetsen (5 stuks absoluut gepositioneerd) -->
+            <div class="black-key key-cs" onclick="checkNote('C#')" data-note="C#">C#</div>
+            <div class="black-key key-ds" onclick="checkNote('D#')" data-note="D#">D#</div>
+            <div class="black-key key-fs" onclick="checkNote('F#')" data-note="F#">F#</div>
+            <div class="black-key key-gs" onclick="checkNote('G#')" data-note="G#">G#</div>
+            <div class="black-key key-as" onclick="checkNote('A#')" data-note="A#">A#</div>
+        </div>
+    </div>
+
+    <script>
+        const alleNoten = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+        const witteToetsen = ['C', 'D', 'E', 'F', 'G', 'A', 'B'];
+        
+        const frequenties = {
+            'C': 261.63, 'C#': 277.18, 'D': 293.66, 'D#': 311.13, 'E': 329.63, 'F': 349.23, 
+            'F#': 369.99, 'G': 392.00, 'G#': 415.30, 'A': 440.00, 'A#': 466.16, 'B': 493.88
+        };
+
+        let huidigeScore = 0, startTijd = 0, huidigNiveau = '', huidigeGrondtoon = '', tijdOver = 60;
+        let timerInterval, actieveSleutel = 'treble', vexflowNoten = []; 
+        let audioCtx;
+
+        window.onload = function() { updateHighscoresInMenu(); };
+
+        function initAudio() {
+            if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+
+        function speelToon(freqNaam, type = 'sine', duur = 0.5) {
+            if (!audioCtx) return;
+            // Haal de echte nootnaam uit de string (bijv "c#/5" -> "C#")
+            let basisNoot = freqNaam.split('/')[0].toUpperCase();
+            
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            let freq = frequenties[basisNoot];
+            
+            // Corrigeer octaaf voor het gehoor
+            let octaafCijfer = parseInt(freqNaam.split('/')[1]);
+            if (octaafCijfer === 3) freq = freq / 2;
+            if (octaafCijfer === 5) freq = freq * 2;
+            
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+            gain.gain.setValueAtTime(0.15, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duur);
+            
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(); osc.stop(audioCtx.currentTime + duur);
+        }
+
+        function getHighscore(niveau) { return localStorage.getItem('highscore_' + niveau) || 0; }
+
+        function updateHighscoresInMenu() {
+            document.getElementById('hs-basis').innerText = 'Highscore: ' + getHighscore('basis');
+            document.getElementById('hs-gevorderd').innerText = 'Highscore: ' + getHighscore('gevorderd');
+            document.getElementById('hs-expert').innerText = 'Highscore: ' + getHighscore('expert');
+        }
+
+        function startGame(niveau) {
+            initAudio(); 
+            huidigNiveau = niveau; huidigeScore = 0; tijdOver = 60;
+            actieveSleutel = document.getElementById('clef-select').value;
+            
+            document.getElementById('score-waarde').innerText = huidigeScore;
+            document.getElementById('tijd-waarde').innerText = tijdOver;
+            document.getElementById('start-screen').style.display = 'none';
+            document.getElementById('score-board').style.display = 'flex';
+            document.getElementById('staff-container').style.display = 'flex';
+            document.getElementById('controls').style.display = 'flex';
+
+            genereerNieuweStructuur();
+            startTimer();
+        }
+
+        function startTimer() {
+            timerInterval = setInterval(() => {
+                tijdOver--;
+                document.getElementById('tijd-waarde').innerText = tijdOver;
+                if (tijdOver <= 0) endGame();
+            }, 1000);
+        }
+
+        function endGame() {
+            clearInterval(timerInterval);
+            let huidigeHighscore = parseInt(getHighscore(huidigNiveau), 10);
+            if (huidigeScore > huidigeHighscore) {
+                localStorage.setItem('highscore_' + huidigNiveau, huidigeScore);
+                alert(`Tijd is om! Nieuwe highscore: ${huidigeScore}`);
+            } else {
+                alert(`Tijd is om! Score: ${huidigeScore}. (Highscore: ${huidigeHighscore})`);
+            }
+            document.getElementById('start-screen').style.display = 'flex';
+            document.getElementById('score-board').style.display = 'none';
+            document.getElementById('staff-container').style.display = 'none';
+            document.getElementById('controls').style.display = 'none';
+            updateHighscoresInMenu();
+        }
+
+        // PROFESSIONELE LOGICA VOOR OCTAVEN EN THEORIE
+        function voegNootToeOpBasisVanInterval(startNoot, basisOctaaf, halveStappen) {
+            let startIndex = alleNoten.indexOf(startNoot);
+            let absoluteIndex = startIndex + halveStappen;
+            
+            let nootNaam = alleNoten[absoluteIndex % 12];
+            let octaaf = basisOctaaf + Math.floor(absoluteIndex / 12);
+            
+            vexflowNoten.push(`${nootNaam.toLowerCase()}/${octaaf}`);
+        }
+
+        function genereerNieuweStructuur() {
+            startTijd = Date.now();
+            vexflowNoten = [];
+            let basisOctaaf = actieveSleutel === 'treble' ? 4 : 3;
+
+            if (huidigNiveau === 'basis') {
+                huidigeGrondtoon = witteToetsen[Math.floor(Math.random() * witteToetsen.length)];
+                voegNootToeOpBasisVanInterval(huidigeGrondtoon, basisOctaaf, 0);
+            } 
+            else if (huidigNiveau === 'gevorderd') {
+                huidigeGrondtoon = alleNoten[Math.floor(Math.random() * alleNoten.length)];
+                voegNootToeOpBasisVanInterval(huidigeGrondtoon, basisOctaaf, 0);
+                
+                if (Math.random() <= 0.5) {
+                    let intervallen = [3, 4, 7, 12];
+                    let interval = intervallen[Math.floor(Math.random() * intervallen.length)];
+                    voegNootToeOpBasisVanInterval(huidigeGrondtoon, basisOctaaf, interval);
+                }
+            } 
+            else if (huidigNiveau === 'expert') {
+                huidigeGrondtoon = alleNoten[Math.floor(Math.random() * alleNoten.length)];
+                voegNootToeOpBasisVanInterval(huidigeGrondtoon, basisOctaaf, 0);
+                
+                const types = ['majeur', 'mineur', 'maj7', 'min9'];
+                let type = types[Math.floor(Math.random() * types.length)];
+
+                if (type === 'majeur') {
+                    voegNootToeOpBasisVanInterval(huidigeGrondtoon, basisOctaaf, 4);
+                    voegNootToeOpBasisVanInterval(huidigeGrondtoon, basisOctaaf, 7);
+                } else if (type === 'mineur') {
+                    voegNootToeOpBasisVanInterval(huidigeGrondtoon, basisOctaaf, 3);
+                    voegNootToeOpBasisVanInterval(huidigeGrondtoon, basisOctaaf, 7);
+                } else if (type === 'maj7') {
+                    voegNootToeOpBasisVanInterval(huidigeGrondtoon, basisOctaaf, 4);
+                    voegNootToeOpBasisVanInterval(huidigeGrondtoon, basisOctaaf, 7);
+                    voegNootToeOpBasisVanInterval(huidigeGrondtoon, basisOctaaf, 11);
+                } else if (type === 'min9') {
+                    voegNootToeOpBasisVanInterval(huidigeGrondtoon, basisOctaaf, 3);
+                    voegNootToeOpBasisVanInterval(huidigeGrondtoon, basisOctaaf, 7);
+                    voegNootToeOpBasisVanInterval(huidigeGrondtoon, basisOctaaf, 10);
+                    voegNootToeOpBasisVanInterval(huidigeGrondtoon, basisOctaaf, 14); // 9th steekt over octaaf heen!
+                }
+            }
+
+            tekenVexFlowNoten();
+        }
+
+        function tekenVexFlowNoten() {
+            const container = document.getElementById("staff-container");
+            container.innerHTML = ""; 
+            
+            const VF = Vex.Flow;
+            const renderer = new VF.Renderer(container, VF.Renderer.Backends.SVG);
+            renderer.resize(300, 180);
+            
+            const context = renderer.getContext();
+            const stave = new VF.Stave(10, 30, 280);
+            stave.addClef(actieveSleutel).setContext(context).draw();
+
+            // We hoeven niet meer te sorteren, de interval logica garandeert de juiste volgorde
+            let staveNote = new VF.StaveNote({ clef: actieveSleutel, keys: vexflowNoten, duration: "q" });
+
+            vexflowNoten.forEach((key, index) => {
+                if (key.includes('#')) {
+                    staveNote.addModifier(new VF.Accidental("#"), index);
+                }
+            });
+
+            const voice = new VF.Voice({num_beats: 1,  beat_value: 4});
+            voice.addTickables([staveNote]);
+            new VF.Formatter().joinVoices([voice]).format([voice], 200);
+            voice.draw(context, stave);
+        }
+
+        function checkNote(gekozenNoot) {
+            const reactieTijd = Date.now() - startTijd;
+            
+            if (gekozenNoot === huidigeGrondtoon) {
+                // Speel het hele akkoord tegelijk (opgelost met de nieuwe vexflowNoten array)
+                vexflowNoten.forEach(nootString => speelToon(nootString, 'sine', 1.0));
+
+                let snelheidsBonus = Math.max(0, 2000 - reactieTijd) / 10;
+                huidigeScore += 50 + Math.round(snelheidsBonus);
+                document.getElementById('score-waarde').innerText = huidigeScore;
+                
+                genereerNieuweStructuur();
+            } else {
+                speelToon(`${gekozenNoot}/4`, 'sawtooth', 0.2);
+                huidigeScore = Math.max(0, huidigeScore - 20);
+                document.getElementById('score-waarde').innerText = huidigeScore;
+            }
+        }
+
+        document.addEventListener('keydown', function(event) {
+            if (document.getElementById('start-screen').style.display !== 'none') return; 
+            const ingedrukteToets = event.key.toUpperCase();
+            const geldigeNoten = ['C', 'D', 'E', 'F', 'G', 'A', 'B'];
+
+            if (geldigeNoten.includes(ingedrukteToets)) {
+                let gespeeldeNoot = ingedrukteToets;
+                if (event.shiftKey) {
+                    if (['C', 'D', 'F', 'G', 'A'].includes(ingedrukteToets)) {
+                        gespeeldeNoot += '#';
+                    } else return; 
+                }
+                checkNote(gespeeldeNoot);
+                simuleerKnopKlik(gespeeldeNoot);
+            }
+        });
+
+        function simuleerKnopKlik(noot) {
+            const knop = document.querySelector(`[data-note="${noot}"]`);
+            if(knop) {
+                const origineleKleur = knop.style.backgroundColor;
+                knop.style.backgroundColor = '#4CAF50'; 
+                knop.style.transform = 'scale(0.92)'; 
+                setTimeout(() => {
+                    knop.style.backgroundColor = origineleKleur;
+                    knop.style.transform = 'scale(1)';
+                }, 150);
+            }
+        }
+    </script>
+</body>
+</html>
