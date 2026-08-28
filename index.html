@@ -1,4 +1,4 @@
- <!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="nl">
 <head>
     <meta charset="UTF-8">
@@ -38,7 +38,6 @@
             display: none; 
         }
 
-        /* --- NIEUWE PIANO LAYOUT --- */
         #controls { 
             display: none; 
             justify-content: center; 
@@ -88,14 +87,11 @@
             transition: background-color 0.1s, transform 0.1s;
         }
 
-        /* Posities van de zwarte toetsen over de witte heen */
         .key-cs { left: 33px; }
         .key-ds { left: 83px; }
         .key-fs { left: 183px; }
         .key-gs { left: 233px; }
         .key-as { left: 283px; }
-
-        /* --------------------------- */
 
         #start-screen {
             position: absolute;
@@ -194,7 +190,6 @@
 
     <div id="controls">
         <div class="piano-wrapper">
-            <!-- Witte toetsen (7 stuks) -->
             <div class="white-key" onclick="checkNote('C')" data-note="C">C</div>
             <div class="white-key" onclick="checkNote('D')" data-note="D">D</div>
             <div class="white-key" onclick="checkNote('E')" data-note="E">E</div>
@@ -203,7 +198,6 @@
             <div class="white-key" onclick="checkNote('A')" data-note="A">A</div>
             <div class="white-key" onclick="checkNote('B')" data-note="B">B</div>
 
-            <!-- Zwarte toetsen (5 stuks absoluut gepositioneerd) -->
             <div class="black-key key-cs" onclick="checkNote('C#')" data-note="C#">C#</div>
             <div class="black-key key-ds" onclick="checkNote('D#')" data-note="D#">D#</div>
             <div class="black-key key-fs" onclick="checkNote('F#')" data-note="F#">F#</div>
@@ -233,14 +227,12 @@
 
         function speelToon(freqNaam, type = 'sine', duur = 0.5) {
             if (!audioCtx) return;
-            // Haal de echte nootnaam uit de string (bijv "c#/5" -> "C#")
             let basisNoot = freqNaam.split('/')[0].toUpperCase();
             
             const osc = audioCtx.createOscillator();
             const gain = audioCtx.createGain();
             let freq = frequenties[basisNoot];
             
-            // Corrigeer octaaf voor het gehoor
             let octaafCijfer = parseInt(freqNaam.split('/')[1]);
             if (octaafCijfer === 3) freq = freq / 2;
             if (octaafCijfer === 5) freq = freq * 2;
@@ -303,7 +295,6 @@
             updateHighscoresInMenu();
         }
 
-        // PROFESSIONELE LOGICA VOOR OCTAVEN EN THEORIE
         function voegNootToeOpBasisVanInterval(startNoot, basisOctaaf, halveStappen) {
             let startIndex = alleNoten.indexOf(startNoot);
             let absoluteIndex = startIndex + halveStappen;
@@ -325,37 +316,45 @@
             } 
             else if (huidigNiveau === 'gevorderd') {
                 huidigeGrondtoon = alleNoten[Math.floor(Math.random() * alleNoten.length)];
-                voegNootToeOpBasisVanInterval(huidigeGrondtoon, basisOctaaf, 0);
                 
                 if (Math.random() <= 0.5) {
-                    let intervallen = [3, 4, 7, 12];
-                    let interval = intervallen[Math.floor(Math.random() * intervallen.length)];
-                    voegNootToeOpBasisVanInterval(huidigeGrondtoon, basisOctaaf, interval);
+                    voegNootToeOpBasisVanInterval(huidigeGrondtoon, basisOctaaf, 0);
+                } else {
+                    let intervallen = [0];
+                    let mogelijkeIntervallen = [3, 4, 7, 12];
+                    intervallen.push(mogelijkeIntervallen[Math.floor(Math.random() * mogelijkeIntervallen.length)]);
+                    
+                    if (Math.random() > 0.5) {
+                        intervallen[0] += 12; 
+                    }
+                    
+                    intervallen.sort((a, b) => a - b);
+                    intervallen.forEach(interval => voegNootToeOpBasisVanInterval(huidigeGrondtoon, basisOctaaf, interval));
                 }
             } 
             else if (huidigNiveau === 'expert') {
                 huidigeGrondtoon = alleNoten[Math.floor(Math.random() * alleNoten.length)];
-                voegNootToeOpBasisVanInterval(huidigeGrondtoon, basisOctaaf, 0);
                 
                 const types = ['majeur', 'mineur', 'maj7', 'min9'];
                 let type = types[Math.floor(Math.random() * types.length)];
+                
+                let intervallen = [0];
+                if (type === 'majeur') intervallen.push(4, 7);
+                else if (type === 'mineur') intervallen.push(3, 7);
+                else if (type === 'maj7') intervallen.push(4, 7, 11);
+                else if (type === 'min9') intervallen.push(3, 7, 10, 14);
 
-                if (type === 'majeur') {
-                    voegNootToeOpBasisVanInterval(huidigeGrondtoon, basisOctaaf, 4);
-                    voegNootToeOpBasisVanInterval(huidigeGrondtoon, basisOctaaf, 7);
-                } else if (type === 'mineur') {
-                    voegNootToeOpBasisVanInterval(huidigeGrondtoon, basisOctaaf, 3);
-                    voegNootToeOpBasisVanInterval(huidigeGrondtoon, basisOctaaf, 7);
-                } else if (type === 'maj7') {
-                    voegNootToeOpBasisVanInterval(huidigeGrondtoon, basisOctaaf, 4);
-                    voegNootToeOpBasisVanInterval(huidigeGrondtoon, basisOctaaf, 7);
-                    voegNootToeOpBasisVanInterval(huidigeGrondtoon, basisOctaaf, 11);
-                } else if (type === 'min9') {
-                    voegNootToeOpBasisVanInterval(huidigeGrondtoon, basisOctaaf, 3);
-                    voegNootToeOpBasisVanInterval(huidigeGrondtoon, basisOctaaf, 7);
-                    voegNootToeOpBasisVanInterval(huidigeGrondtoon, basisOctaaf, 10);
-                    voegNootToeOpBasisVanInterval(huidigeGrondtoon, basisOctaaf, 14); // 9th steekt over octaaf heen!
+                let aantalNoten = intervallen.length;
+                let omkering = Math.floor(Math.random() * aantalNoten);
+                
+                for (let i = 0; i < omkering; i++) {
+                    intervallen[i] += 12;
                 }
+
+                intervallen.sort((a, b) => a - b);
+                intervallen.forEach(interval => {
+                    voegNootToeOpBasisVanInterval(huidigeGrondtoon, basisOctaaf, interval);
+                });
             }
 
             tekenVexFlowNoten();
@@ -373,7 +372,6 @@
             const stave = new VF.Stave(10, 30, 280);
             stave.addClef(actieveSleutel).setContext(context).draw();
 
-            // We hoeven niet meer te sorteren, de interval logica garandeert de juiste volgorde
             let staveNote = new VF.StaveNote({ clef: actieveSleutel, keys: vexflowNoten, duration: "q" });
 
             vexflowNoten.forEach((key, index) => {
@@ -392,7 +390,6 @@
             const reactieTijd = Date.now() - startTijd;
             
             if (gekozenNoot === huidigeGrondtoon) {
-                // Speel het hele akkoord tegelijk (opgelost met de nieuwe vexflowNoten array)
                 vexflowNoten.forEach(nootString => speelToon(nootString, 'sine', 1.0));
 
                 let snelheidsBonus = Math.max(0, 2000 - reactieTijd) / 10;
